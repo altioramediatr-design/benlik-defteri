@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Benlik Defteri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, şefkatli, mahrem bir çalışma defteri; az renk, bol hava.
+   IDEA: açılan bir valiz — üç bölmeli bir yol defteri (Geçmiş, Mevcut, İdeal).
+   PICTURE: karşılama ekranında üç bölmeli açık valiz; her bölümün başında bölüm renginde bant.
+   COLOUR/TYPE: beyaz zemin, mürekkep lacivert; Geçmiş mor, Mevcut deniz yeşili, İdeal gün doğumu; Newsreader sorular, Figtree arayüz.
+   LAYOUT: tek okuma sütunu, sabit üst çubuk, yandan açılan yol haritası. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121318);--panel:light-dark(#f6f5f9,#1b1c24);--ink:light-dark(#1d1f2b,#ecebf2);
+--muted:light-dark(#5d6070,#a3a5b5);--line:light-dark(#e4e2ec,#2b2d39);
+--p1:light-dark(#5a4fa2,#ab9ff2);--p2:light-dark(#127a74,#5fcfc6);--p3:light-dark(#c95a35,#f39a78);
+--acc:var(--p1);--ok:light-dark(#1d7a46,#6fd39b);--warn:light-dark(#a35a00,#f0b35c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+body[data-part=mevcut]{--acc:var(--p2)}body[data-part=ideal]{--acc:var(--p3)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.serif{font-family:Newsreader,Georgia,serif}
+h1,h2,h3{line-height:1.12;text-wrap:balance;margin:0}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-part="gecmis">
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1080px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px)}
+.brand{font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand svg{width:26px;height:26px;color:var(--acc)}
+.spacer{flex:1}
+.save{font-size:13px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.save i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+.save[data-s=saving] i{background:var(--warn)}.save[data-s=error] i{background:#d33}
+.tbtn{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+.tbtn:hover{border-color:var(--acc)}
+.prog{height:3px;background:var(--line)}.prog b{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+@media(max-width:600px){.save span{display:none}.tbtn .lbl{display:none}}
+</style>
+<header class="top hidden" id="top">
+  <div class="top-in">
+    <div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="10" width="24" height="17" rx="3"/><path d="M12 10V7a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3M4 17h24"/></svg>Benlik Defteri</div>
+    <div class="spacer"></div>
+    <div class="save" id="save" data-s="ok" aria-live="polite"><i></i><span id="saveTxt">Kaydedildi</span></div>
+    <button class="tbtn" id="btnBook" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg><span class="lbl">Defterim</span></button>
+    <button class="tbtn" id="btnMap" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="lbl">Yol haritası</span></button>
+  </div>
+  <div class="prog"><b id="progBar"></b></div>
+</header>
+
+<style>
+.wrap{max-width:760px;margin:auto;padding:0 max(5vw,16px)}
+.msg{min-height:70vh;display:grid;place-items:center;text-align:center;padding:40px 20px}
+.msg h1{font-size:30px;margin-bottom:10px}.msg p{color:var(--muted);max-width:460px;margin:auto}
+.spin{width:36px;height:36px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite;margin:0 auto 16px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<main id="app">
+  <div class="msg" id="loading"><div><div class="spin"></div><p>Defterin açılıyor…</p></div></div>
+</main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:clamp(20px,4vw,48px);align-items:center;padding:clamp(32px,6vw,72px) 0 24px}
+.hero h1{font-size:clamp(34px,5vw,50px);font-family:Newsreader,Georgia,serif;font-weight:500}
+.hero .sub{color:var(--muted);font-size:18px;margin:10px 0 0}
+.hero .hi{font-size:18px;margin-top:20px}
+.valiz{width:100%;height:auto;max-height:360px}
+@media(max-width:700px){.hero{grid-template-columns:1fr}.valiz{max-height:240px;order:-1}}
+.prose p{font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.65;margin:0 0 1em}
+.more{border:1px solid var(--line);border-radius:14px;padding:4px 18px;margin:20px 0}
+.more summary{cursor:pointer;font-weight:600;padding:12px 0;list-style:none;display:flex;justify-content:space-between}
+.more summary::after{content:"+";font-size:22px;line-height:1;color:var(--acc)}
+.more[open] summary::after{content:"–"}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:8px 0 18px}
+.gloss div{background:var(--panel);border-radius:12px;padding:14px 16px}
+.gloss b{display:block;margin-bottom:4px}
+.gloss span{color:var(--muted);font-size:15px}
+.consent{background:var(--panel);border-radius:16px;padding:20px;margin:24px 0}
+.consent label{display:flex;gap:12px;align-items:flex-start;font-size:15px;cursor:pointer}
+.consent input{width:22px;height:22px;margin-top:2px;accent-color:var(--acc);flex:none}
+.cta{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:14px 28px;font-weight:700;font-size:17px;min-height:50px}
+.cta:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:12px 22px;font-weight:600;min-height:48px}
+.ghost:hover{border-color:var(--acc)}
+</style>
+<template id="tWelcome">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Valizini açmaya hazır mısın?</h1>
+        <p class="sub">Geçmiş Ben · Mevcut Ben · İdeal Ben</p>
+        <p class="hi" data-name></p>
+      </div>
+      <svg class="valiz" viewBox="0 0 360 300" aria-hidden="true">
+        <defs><linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--panel)"/><stop offset="1" stop-color="var(--line)"/></linearGradient></defs>
+        <ellipse cx="180" cy="278" rx="150" ry="12" fill="var(--line)"/>
+        <path d="M40 120 L60 40 H300 L320 120 Z" fill="url(#vg)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+        <rect x="30" y="120" width="300" height="150" rx="14" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>
+        <rect x="46" y="136" width="84" height="118" rx="8" fill="var(--p1)" opacity=".9"/>
+        <rect x="138" y="136" width="84" height="118" rx="8" fill="var(--p2)" opacity=".9"/>
+        <rect x="230" y="136" width="84" height="118" rx="8" fill="var(--p3)" opacity=".9"/>
+        <g fill="#fff" font-family="Figtree,sans-serif" font-size="13" font-weight="700" text-anchor="middle">
+          <text x="88" y="200">Geçmiş</text><text x="180" y="200">Mevcut</text><text x="272" y="200">İdeal</text></g>
+        <path d="M150 40 V26 a8 8 0 0 1 8-8 h44 a8 8 0 0 1 8 8 V40" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+        <circle cx="96" cy="78" r="5" fill="var(--p1)"/><circle cx="180" cy="66" r="5" fill="var(--p2)"/><circle cx="264" cy="78" r="5" fill="var(--p3)"/>
+      </svg>
+    </section>
+    <div class="prose" data-intro-first></div>
+    <details class="more"><summary>Girişin devamını oku</summary><div class="prose" data-intro-rest></div></details>
+    <details class="more" open><summary>Kısa kavram rehberi</summary><div class="gloss" data-gloss></div></details>
+    <div class="consent" data-consent-box>
+      <label><input type="checkbox" id="consentChk">
+        <span>Bu defterde yazdıklarımın güvenli bir veritabanında saklanacağını, yalnızca benim ve terapistimin görebileceğini biliyorum; kişisel verilerimin bu çalışma kapsamında işlenmesine onay veriyorum (KVKK açık rıza).</span></label>
+    </div>
+    <p style="display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 60px">
+      <button class="cta" id="startBtn" type="button" disabled>Yolculuğa başla</button>
+    </p>
+  </div>
+</template>
+
+<style>
+.band{background:var(--acc);color:#fff;padding:clamp(28px,5vw,56px) 0 clamp(24px,4vw,40px)}
+.band .eyebrow{font-weight:600;opacity:.85;font-size:15px}
+.band h2{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:clamp(30px,4.6vw,46px);margin:6px 0 10px}
+.band .lead{margin:0;opacity:.92;max-width:620px}
+.band .sprog{margin-top:16px;font-size:14px;display:flex;align-items:center;gap:10px}
+.band .sprog i{flex:0 0 140px;height:6px;border-radius:9px;background:rgba(255,255,255,.3);overflow:hidden}
+.band .sprog i b{display:block;height:100%;background:#fff}
+.sintro{font-family:Newsreader,Georgia,serif;font-size:19px;color:var(--muted);margin:28px 0 0}
+.q{padding:30px 0;border-bottom:1px solid var(--line)}
+.q:last-of-type{border-bottom:0}
+.q .qt{font-size:13px;font-weight:700;color:var(--acc);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.q .qt .n{background:color-mix(in srgb,var(--acc) 14%,transparent);border-radius:999px;padding:2px 9px}
+.q .qt .done{color:var(--ok);font-weight:600}
+.q h3{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:clamp(20px,2.4vw,23px);line-height:1.35}
+.q .hint{font-size:14px;color:var(--muted);margin:8px 0 0}
+.q .note{font-size:15px;background:var(--panel);border-radius:12px;padding:12px 14px;margin:12px 0 0}
+textarea{display:block;width:100%;min-height:120px;margin-top:14px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);font-size:17px;line-height:1.6;resize:vertical;font-family:Newsreader,Georgia,serif}
+textarea:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 15%,transparent)}
+textarea.short{min-height:52px}
+.mlab{display:block;font-weight:600;font-size:14px;margin-top:16px;color:var(--muted)}
+.mlab+textarea{margin-top:6px;min-height:80px}
+.scale{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.scale button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
+.scale button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chips{margin-top:12px}
+.chips summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}
+.chips div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px}
+.chips button:hover{border-color:var(--acc)}
+.ilham{margin-top:14px}
+.ilham summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;gap:8px;align-items:center;list-style:none;min-height:36px}
+.ilham summary::-webkit-details-marker{display:none}
+.ilham summary svg{width:18px;height:18px}
+.ilham ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}
+.ilham li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;background:var(--panel);border-radius:12px;padding:12px 14px}
+.ilham li svg{width:24px;height:24px;color:var(--acc);margin-top:2px}
+.ilham li b{display:block}
+.ilham li span{font-size:14px;color:var(--muted)}
+.pager{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:30px 0 70px}
+</style>
+<template id="tSection">
+  <div data-band class="band"><div class="wrap">
+    <div class="eyebrow" data-eyebrow></div>
+    <h2 data-title></h2>
+    <p class="lead" data-lead></p>
+    <div class="sprog"><i><b data-sbar></b></i><span data-stxt></span></div>
+  </div></div>
+  <div class="wrap">
+    <p class="sintro" data-intro></p>
+    <div data-qs></div>
+    <nav class="pager"><button class="ghost" data-prev type="button">← Önceki</button><button class="cta" data-next type="button">Sonraki bölüm →</button></nav>
+  </div>
+</template>
+
+<style>
+.breath{min-height:calc(100vh - 70px);display:grid;place-items:center;background:var(--panel);padding:40px 0}
+.breath .wrap{text-align:center}
+.breath h2{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:clamp(40px,7vw,64px)}
+.breath .lead{font-size:19px;color:var(--muted);max-width:540px;margin:12px auto}
+.orb{width:220px;height:220px;margin:30px auto;position:relative;display:grid;place-items:center}
+.orb i{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--acc) 55%,#fff),var(--acc));transform:scale(.72);transition:transform 4s ease-in-out;opacity:.9}
+.orb span{position:relative;color:#fff;font-weight:700;font-size:16px;text-align:center;max-width:130px;line-height:1.25}
+.breath ol{list-style:none;padding:0;display:grid;gap:6px;color:var(--muted);margin:0 auto 18px;max-width:420px}
+.breath blockquote{font-family:Newsreader,Georgia,serif;font-size:21px;font-style:italic;max-width:560px;margin:24px auto}
+</style>
+<template id="tBreak">
+  <section class="breath"><div class="wrap">
+    <h2>Dur.</h2>
+    <p class="lead" data-lead></p>
+    <div class="orb"><i data-orb></i><span data-phase>Hazır mısın?</span></div>
+    <ol data-steps></ol>
+    <p style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="ghost" data-breathe type="button">Nefes egzersizini başlat</button>
+    </p>
+    <blockquote data-quote></blockquote>
+    <nav class="pager" style="justify-content:center;padding-bottom:0"><button class="ghost" data-prev type="button">← Önceki</button><button class="cta" data-next type="button">Yolculuğa devam et →</button></nav>
+  </div></section>
+</template>
+
+<style>
+.drawer{position:fixed;inset:0;z-index:40;display:flex;justify-content:flex-end;background:rgba(10,10,20,.35)}
+.drawer>div{width:min(420px,100%);height:100%;overflow:auto;background:var(--bg);padding:20px 20px 40px;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.drawer h3{font-size:20px;margin:6px 0 14px;display:flex;justify-content:space-between;align-items:center}
+.drawer .x{border:0;background:var(--panel);border-radius:50%;width:40px;height:40px;font-size:20px}
+.mpart{font-weight:700;font-size:14px;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+.mpart i{width:10px;height:10px;border-radius:3px}
+.mitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;min-height:44px}
+.mitem:hover,.mitem[aria-current=true]{background:var(--panel)}
+.mitem small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mitem .full{color:var(--ok);font-weight:700}
+</style>
+<div class="drawer hidden" id="drawer" role="dialog" aria-modal="true" aria-label="Yol haritası"><div>
+  <h3>Yol haritası <button class="x" id="drawerX" type="button" aria-label="Kapat">×</button></h3>
+  <div id="mapList"></div>
+</div></div>
+
+<style>
+.book h1{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:clamp(32px,5vw,46px);margin:40px 0 6px}
+.book .meta{color:var(--muted);margin:0 0 20px}
+.book h2{font-size:24px;margin:36px 0 4px;padding-top:12px;border-top:3px solid var(--acc)}
+.book h4{font-size:15px;color:var(--muted);margin:22px 0 6px;font-weight:700}
+.book .bq{margin:0 0 4px;font-family:Newsreader,Georgia,serif;font-size:18px;font-weight:500}
+.book .ba{white-space:pre-wrap;margin:0 0 16px;padding:10px 14px;border-left:3px solid var(--line);font-family:Newsreader,Georgia,serif;font-size:17px}
+.book .empty{color:var(--muted);font-style:italic}
+.book .acts{display:flex;gap:10px;flex-wrap:wrap}
+@media print{.top,.drawer,.book .acts,.pager{display:none!important}body{background:#fff;color:#000}.book h2{break-after:avoid}.book .ba{break-inside:avoid}}
+</style>
+<template id="tBook">
+  <div class="wrap book">
+    <h1>Defterim</h1>
+    <p class="meta" data-meta></p>
+    <div class="acts"><button class="cta" data-print type="button">Yazdır / PDF olarak kaydet</button><button class="ghost" data-back type="button">← Yazmaya dön</button></div>
+    <div data-body></div>
+    <div class="pager"></div>
+  </div>
+</template>
+
+<script src="content.js"></script>
+<script>
+{
+const C = window.BD_CONTENT, CFG = window.BD_CONFIG;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON = {
+  film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>',
+  kitap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>'
+};
+const LISTNAMES = {duygular:'Duygular listesi', degerler:'Değerler listesi', inanc:'İnanç kalıpları listesi', icses:'İç ses listesi', roller:'Roller listesi'};
+
+const token = (location.hash.match(/k=([0-9a-f]{36})/) || [])[1] || new URLSearchParams(location.search).get('k');
+const app = $('#app');
+let state = {name:'', consent:null, answers:{}};
+
+/* ---------- steps ---------- */
+const steps = [];
+C.parts.forEach((p, pi) => p.sections.forEach((s, si) => steps.push({part:p, pi, sec:s, si})));
+const allQ = [];
+steps.forEach(st => st.sec.type === 'questions' && st.sec.items.forEach(it => allQ.push(it)));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- api ---------- */
+async function rpc(fn, body){
+  const r = await fetch(CFG.url + '/rest/v1/rpc/' + fn, {method:'POST',
+    headers:{'apikey':CFG.key,'Authorization':'Bearer '+CFG.key,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const txt = await r.text();
+  let data = null; try{ data = JSON.parse(txt) }catch(e){}
+  if(!r.ok) throw new Error((data && data.message) || ('HTTP ' + r.status));
+  return data;
+}
+
+/* ---------- answers / saving ---------- */
+const isEmpty = v => v == null || v === '' || (typeof v === 'object' && !Object.values(v).some(x => x !== '' && x != null));
+const answered = () => allQ.filter(q => !isEmpty(state.answers[q.id])).length;
+const pending = new Map(); let timer = null, inflight = false;
+function setSave(s, t){ const el = $('#save'); el.dataset.s = s; $('#saveTxt').textContent = t; }
+function queue(qid, value){
+  state.answers[qid] = value;
+  pending.set(qid, value);
+  store.set('bd-draft-' + token, JSON.stringify(Object.fromEntries(pending)));
+  setSave('saving', 'Kaydediliyor…');
+  clearTimeout(timer); timer = setTimeout(flush, 900);
+  updateProgress();
+}
+async function flush(){
+  if(inflight || !pending.size) return;
+  inflight = true;
+  const [qid, value] = pending.entries().next().value;
+  try{
+    await rpc('client_save', {p_token:token, p_qid:qid, p_value: isEmpty(value) ? null : value});
+    if(pending.get(qid) === value) pending.delete(qid);
+    store.set('bd-draft-' + token, JSON.stringify(Object.fromEntries(pending)));
+    inflight = false;
+    if(pending.size) return flush();
+    setSave('ok', 'Kaydedildi');
+  }catch(e){
+    inflight = false;
+    setSave('error', 'Bağlantı yok, tekrar deneniyor');
+    clearTimeout(timer); timer = setTimeout(flush, 5000);
+  }
+}
+window.addEventListener('beforeunload', e => { if(pending.size){ e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') flush(); });
+
+function updateProgress(){
+  const n = answered();
+  $('#progBar').style.width = (100 * n / allQ.length).toFixed(1) + '%';
+  $('#progBar').parentElement.title = n + ' / ' + allQ.length + ' soru yanıtlandı';
+}
+const secDone = sec => sec.items.filter(q => !isEmpty(state.answers[q.id])).length;
+
+/* ---------- views ---------- */
+let cur = 0;
+function show(view){ app.innerHTML = ''; app.append(view); window.scrollTo(0, 0); }
+function msg(title, text){ const d = document.createElement('div'); d.className = 'msg'; d.innerHTML = '<div><h1>' + esc(title) + '</h1><p>' + esc(text) + '</p></div>'; show(d); }
+
+function renderWelcome(){
+  const v = $('#tWelcome').content.cloneNode(true);
+  $('[data-name]', v).textContent = 'Merhaba ' + state.name + '. Bu defter sana ait; acele etmeden, kendi hızında yaz. Yazdıkların otomatik olarak kaydedilir, istediğin zaman kaldığın yerden devam edebilirsin.';
+  $('[data-intro-first]', v).innerHTML = C.intro.slice(0, 3).map(p => '<p>' + esc(p) + '</p>').join('');
+  $('[data-intro-rest]', v).innerHTML = C.intro.slice(3).map(p => '<p>' + esc(p) + '</p>').join('');
+  $('[data-gloss]', v).innerHTML = C.glossary.map(g => '<div><b>' + esc(g.term) + '</b><span>' + esc(g.def) + '</span></div>').join('');
+  const chk = $('#consentChk', v), btn = $('#startBtn', v);
+  if(state.consent){ $('[data-consent-box]', v).remove(); btn.disabled = false; btn.textContent = 'Kaldığım yerden devam et'; }
+  chk && chk.addEventListener('change', () => btn.disabled = !chk.checked);
+  btn.addEventListener('click', async () => {
+    if(!state.consent){
+      btn.disabled = true; btn.textContent = 'Bir saniye…';
+      try{ state.consent = await rpc('client_consent', {p_token:token}); }
+      catch(e){ btn.disabled = false; btn.textContent = 'Tekrar dene'; return; }
+    }
+    $('#top').classList.remove('hidden');
+    go(Number(store.get('bd-step-' + token)) || 0);
+  });
+  show(v);
+}
+
+function go(i){
+  cur = Math.max(0, Math.min(steps.length - 1, i));
+  store.set('bd-step-' + token, cur);
+  const st = steps[cur];
+  document.body.dataset.part = st.part.id;
+  st.sec.type === 'break' ? renderBreak(st) : renderSection(st);
+}
+
+function qField(q){
+  const v = state.answers[q.id];
+  let h = '';
+  if(q.scale){
+    const sc = (v && v.score) || 0;
+    h += '<div class="scale" role="group" aria-label="1 ile 10 arası puan">' +
+      Array.from({length:10}, (_, k) => '<button type="button" data-score="' + (k+1) + '" aria-pressed="' + (sc === k+1) + '">' + (k+1) + '</button>').join('') + '</div>';
+    h += '<textarea data-k="text" aria-label="Açıklama" placeholder="Bu puanı vermendeki etkenler…">' + esc(v && v.text) + '</textarea>';
+  } else if(q.multi){
+    h += q.multi.map((m, k) => '<label class="mlab" for="' + q.id + '-' + k + '">' + esc(m) + '</label><textarea id="' + q.id + '-' + k + '" data-k="' + esc(m) + '">' + esc(v && v[m]) + '</textarea>').join('');
+  } else {
+    h += '<textarea' + (q.short ? ' class="short"' : '') + ' aria-label="Yanıtın" placeholder="Buraya yaz…">' + esc(typeof v === 'string' ? v : '') + '</textarea>';
+  }
+  (q.lists || []).forEach(l => {
+    const items = (C.lists || {})[l];
+    if(items && items.length) h += '<details class="chips"><summary>' + esc(LISTNAMES[l]) + '’ne göz at</summary><div>' + items.map(w => '<button type="button" data-chip="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div></details>';
+  });
+  if(q.recs && q.recs.length){
+    const nf = q.recs.filter(r => r.type === 'film').length, nk = q.recs.length - nf;
+    const lbl = [nf ? nf + ' film' : '', nk ? nk + ' kitap' : ''].filter(Boolean).join(', ');
+    h += '<details class="ilham"><summary>' + ICON.spark + 'İlham: ' + lbl + ' önerisi</summary><ul>' +
+      q.recs.map(r => '<li>' + ICON[r.type] + '<div><b>' + esc(r.title) + '</b>' + (r.why ? '<span>' + esc(r.why) + '</span>' : '') + '</div></li>').join('') + '</ul></details>';
+  }
+  return h;
+}
+
+function readQ(q, box){
+  if(q.scale){
+    const b = box.querySelector('.scale [aria-pressed=true]');
+    return {score: b ? Number(b.dataset.score) : null, text: box.querySelector('textarea').value};
+  }
+  if(q.multi){ const o = {}; box.querySelectorAll('textarea').forEach(t => o[t.dataset.k] = t.value); return o; }
+  return box.querySelector('textarea').value;
+}
+function grow(t){ t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight + 4, t.classList.contains('short') ? 52 : 110) + 'px'; }
+
+function renderSection(st){
+  const v = $('#tSection').content.cloneNode(true), sec = st.sec;
+  const qs = sec.items;
+  const qIndexInSec = steps.filter((s, k) => k < cur && s.part === st.part && s.sec.type === 'questions').length + 1;
+  $('[data-eyebrow]', v).textContent = st.part.title + ' · ' + qIndexInSec + '. bölüm';
+  $('[data-title]', v).textContent = sec.title;
+  const firstOfPart = !steps.slice(0, cur).some(s => s.part === st.part && s.sec.type === 'questions');
+  $('[data-lead]', v).textContent = firstOfPart ? st.part.lead.join(' ') : '';
+  $('[data-intro]', v).textContent = sec.intro || '';
+  const box = $('[data-qs]', v);
+  box.innerHTML = qs.map((q, k) => '<article class="q" data-q="' + q.id + '"><div class="qt"><span class="n">' + (k+1) + ' / ' + qs.length + '</span>' + (q.title ? esc(q.title) : '') + '<span class="done" data-done></span></div><h3>' + esc(q.q) + '</h3>' +
+    (q.hint ? '<p class="hint">' + esc(q.hint) + '</p>' : '') + (q.note ? '<p class="note">' + esc(q.note) + '</p>' : '') + qField(q) + '</article>').join('');
+  const bar = $('[data-sbar]', v), stxt = $('[data-stxt]', v);
+  const refresh = () => {
+    const d = secDone(sec);
+    bar.style.width = (100 * d / qs.length) + '%'; stxt.textContent = d + ' / ' + qs.length + ' yanıtlandı';
+    box.querySelectorAll('[data-q]').forEach(el => { el.querySelector('[data-done]').textContent = isEmpty(state.answers[el.dataset.q]) ? '' : '✓ yazıldı'; });
+  };
+  qs.forEach(q => {
+    const el = box.querySelector('[data-q="' + q.id + '"]');
+    el.addEventListener('input', e => { if(e.target.tagName === 'TEXTAREA'){ grow(e.target); queue(q.id, readQ(q, el)); refresh(); } });
+    el.addEventListener('click', e => {
+      const sb = e.target.closest('[data-score]');
+      if(sb){ el.querySelectorAll('[data-score]').forEach(b => b.setAttribute('aria-pressed', b === sb && b.getAttribute('aria-pressed') !== 'true')); queue(q.id, readQ(q, el)); refresh(); }
+      const ch = e.target.closest('[data-chip]');
+      if(ch){ const t = el.querySelector('textarea'); t.value = (t.value.trim() ? t.value.replace(/\s*$/, ', ') : '') + ch.dataset.chip; grow(t); queue(q.id, readQ(q, el)); refresh(); t.focus(); }
+    });
+  });
+  pagerWire(v);
+  show(v);
+  box.querySelectorAll('textarea').forEach(grow);
+  refresh();
+}
+
+let breatheTimer = null;
+function renderBreak(){
+  const v = $('#tBreak').content.cloneNode(true), B = C.breakText;
+  $('[data-lead]', v).textContent = B.lead.join(' ');
+  $('[data-steps]', v).innerHTML = B.steps.map((s, k) => '<li>' + (k+1) + '. ' + esc(s) + '</li>').join('') + '<li><i>' + esc(B.repeat) + '</i></li>';
+  $('[data-quote]', v).textContent = '“' + B.quote + '” ' + B.end;
+  const orb = $('[data-orb]', v), ph = $('[data-phase]', v), btn = $('[data-breathe]', v);
+  btn.addEventListener('click', () => {
+    clearInterval(breatheTimer);
+    const phases = [['Nefes al', 1], ['Tut', 1], ['Yavaşça ver', .72], ['Bekle', .72]];
+    let k = 0, rounds = 0;
+    const tick = () => {
+      if(rounds >= 3){ clearInterval(breatheTimer); ph.textContent = 'Çok güzel'; orb.style.transform = 'scale(.72)'; btn.textContent = 'Bir tur daha'; return; }
+      const [t, s] = phases[k]; ph.textContent = t; orb.style.transform = 'scale(' + s + ')';
+      k = (k + 1) % 4; if(k === 0) rounds++;
+    };
+    btn.textContent = 'Egzersiz sürüyor…'; tick(); breatheTimer = setInterval(tick, 4000);
+  });
+  pagerWire(v);
+  show(v);
+}
+
+function pagerWire(v){
+  const p = $('[data-prev]', v), n = $('[data-next]', v);
+  p.addEventListener('click', () => { clearInterval(breatheTimer); flush(); go(cur - 1); });
+  if(cur === 0) p.style.visibility = 'hidden';
+  if(cur === steps.length - 1){ n.textContent = 'Defterimi gör →'; n.addEventListener('click', () => { flush(); renderBook(); }); }
+  else n.addEventListener('click', () => { clearInterval(breatheTimer); flush(); go(cur + 1); });
+}
+
+function fmtVal(q, v){
+  if(q.scale) return (v.score ? 'Puan: ' + v.score + '/10' : '') + (v.text ? (v.score ? '\n' : '') + v.text : '');
+  if(q.multi) return q.multi.filter(m => v[m]).map(m => m + ': ' + v[m]).join('\n');
+  return v;
+}
+function renderBook(){
+  const v = $('#tBook').content.cloneNode(true);
+  $('[data-meta]', v).textContent = state.name + ' · ' + answered() + ' / ' + allQ.length + ' soru yanıtlandı';
+  let h = '';
+  C.parts.forEach(p => {
+    let ph = '';
+    p.sections.forEach(s => {
+      if(s.type !== 'questions') return;
+      const rows = s.items.filter(q => !isEmpty(state.answers[q.id]));
+      if(!rows.length) return;
+      ph += '<h4>' + esc(s.title) + '</h4>' + rows.map(q => '<p class="bq">' + esc(q.q) + '</p><p class="ba">' + esc(fmtVal(q, state.answers[q.id])) + '</p>').join('');
+    });
+    h += '<h2 style="border-color:var(--' + (p.id === 'gecmis' ? 'p1' : p.id === 'mevcut' ? 'p2' : 'p3') + ')">' + esc(p.title) + '</h2>' + (ph || '<p class="empty">Bu bölümde henüz yazılmış bir şey yok.</p>');
+  });
+  $('[data-body]', v).innerHTML = h;
+  $('[data-print]', v).addEventListener('click', () => window.print());
+  $('[data-back]', v).addEventListener('click', () => go(cur));
+  show(v);
+}
+
+/* ---------- map drawer ---------- */
+function openMap(){
+  let h = '', lastPart = null;
+  steps.forEach((st, i) => {
+    if(st.part !== lastPart){ lastPart = st.part; h += '<div class="mpart"><i style="background:var(--' + (st.part.id === 'gecmis' ? 'p1' : st.part.id === 'mevcut' ? 'p2' : 'p3') + ')"></i>' + esc(st.part.title) + '</div>'; }
+    if(st.sec.type === 'break') h += '<button class="mitem" data-go="' + i + '" type="button"' + (i === cur ? ' aria-current="true"' : '') + '><span>Dur ve nefes al</span><small>mola</small></button>';
+    else { const d = secDone(st.sec), n = st.sec.items.length;
+      h += '<button class="mitem" data-go="' + i + '" type="button"' + (i === cur ? ' aria-current="true"' : '') + '><span>' + esc(st.sec.title) + '</span><small class="' + (d === n ? 'full' : '') + '">' + (d === n ? '✓ ' : '') + d + '/' + n + '</small></button>'; }
+  });
+  $('#mapList').innerHTML = h;
+  $('#drawer').classList.remove('hidden');
+  const c = $('#mapList [aria-current]'); c && c.scrollIntoView({block:'center'});
+  $('#drawerX').focus();
+}
+const closeMap = () => $('#drawer').classList.add('hidden');
+$('#btnMap').addEventListener('click', openMap);
+$('#drawerX').addEventListener('click', closeMap);
+$('#drawer').addEventListener('click', e => { if(e.target.id === 'drawer') closeMap(); const b = e.target.closest('[data-go]'); if(b){ closeMap(); flush(); go(Number(b.dataset.go)); } });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMap(); });
+$('#btnBook').addEventListener('click', () => { flush(); renderBook(); });
+
+/* ---------- start ---------- */
+(async () => {
+  if(!token) return msg('Bağlantı eksik', 'Bu defteri açmak için terapistinin sana gönderdiği kişisel bağlantıyı kullanmalısın.');
+  try{
+    const d = await rpc('client_open', {p_token: token});
+    state = {name: d.name, consent: d.consent_at, answers: d.answers || {}};
+    // restore unsent drafts from this browser
+    try{ const dr = JSON.parse(store.get('bd-draft-' + token) || '{}'); Object.entries(dr).forEach(([k, val]) => { state.answers[k] = val; pending.set(k, val); }); }catch(e){}
+    updateProgress();
+    if(pending.size && state.consent) flush();
+    renderWelcome();
+  }catch(e){
+    if(String(e.message).includes('invalid_link')) msg('Bağlantı geçersiz', 'Bu bağlantı artık geçerli değil. Lütfen terapistinden yeni bir bağlantı iste.');
+    else msg('Şu an bağlanamadık', 'İnternet bağlantını kontrol edip sayfayı yenile.');
+  }
+})();
+}
+</script>
+</body>
+</html>

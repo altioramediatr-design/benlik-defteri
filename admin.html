@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Terapist Paneli · Benlik Defteri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, düzenli bir klinik masası. IDEA: danışan dosyaları rafı.
+   PICTURE: danışan listesi ve ilerleme çubukları ekranın kendisi.
+   COLOUR/TYPE: Benlik Defteri ile aynı palet; Figtree arayüz, Newsreader yanıt metinleri.
+   LAYOUT: solda liste, sağda seçili danışanın defteri; dar ekranda alt alta. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121318);--panel:light-dark(#f6f5f9,#1b1c24);--ink:light-dark(#1d1f2b,#ecebf2);
+--muted:light-dark(#5d6070,#a3a5b5);--line:light-dark(#e4e2ec,#2b2d39);
+--p1:light-dark(#5a4fa2,#ab9ff2);--p2:light-dark(#127a74,#5fcfc6);--p3:light-dark(#c95a35,#f39a78);
+--acc:var(--p1);--ok:light-dark(#1d7a46,#6fd39b);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+.hidden{display:none!important}
+input,textarea{width:100%;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;min-height:46px}
+input:focus,textarea:focus{border-color:var(--acc);outline:none}
+label{font-weight:600;font-size:14px;display:block;margin:12px 0 6px}
+.cta{background:var(--acc);color:#fff;border:0;border-radius:999px;padding:11px 22px;font-weight:700;min-height:46px}
+.cta:disabled{opacity:.5}
+.ghost{background:none;border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-weight:600;min-height:42px;font-size:14px}
+.ghost:hover{border-color:var(--acc)}
+.danger{color:var(--bad)}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--panel)}
+.login form{width:min(400px,100%);background:var(--bg);border-radius:20px;padding:30px;box-shadow:0 20px 60px rgba(20,20,40,.08)}
+.login h1{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:32px}
+.login p{color:var(--muted);margin:6px 0 10px}
+</style>
+<section class="login" id="vLogin">
+  <form id="loginForm">
+    <h1>Terapist paneli</h1>
+    <p>Benlik Defteri danışan yanıtları</p>
+    <label for="em">E-posta</label><input id="em" type="email" autocomplete="username" required>
+    <label for="pw">Şifre</label><input id="pw" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr"></p>
+    <button class="cta" type="submit" style="width:100%">Giriş yap</button>
+  </form>
+</section>
+
+<style>
+.bar{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1280px;margin:auto;display:flex;align-items:center;gap:12px;padding:12px max(3vw,14px)}
+.bar b{font-size:17px}.bar .sp{flex:1}.bar small{color:var(--muted)}
+@media(max-width:600px){.bar small{display:none}.bar b{font-size:15px}}
+a.ghost{color:var(--ink)}
+.grid{max-width:1280px;margin:auto;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:28px;padding:24px max(3vw,14px) 60px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.newc{background:var(--panel);border-radius:16px;padding:16px 18px;margin-bottom:18px}
+.newc h2{font-size:17px}
+.linkbox{background:var(--bg);border:1.5px dashed var(--acc);border-radius:12px;padding:12px;margin-top:12px;font-size:14px;word-break:break-all}
+.row-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.clist{display:grid;gap:8px}
+.ci{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px}
+.ci:hover,.ci[aria-current=true]{border-color:var(--acc);background:var(--panel)}
+.ci b{display:block}
+.ci small{color:var(--muted);font-size:13px}
+.meter{height:6px;border-radius:9px;background:var(--line);margin:8px 0 4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
+.search{margin-bottom:10px}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+</style>
+<section id="vMain" class="hidden">
+  <div class="bar"><div class="bar-in"><b>Benlik Defteri · Terapist paneli</b><span class="sp"></span><small id="who"></small><button class="ghost" id="logout" type="button">Çıkış</button></div></div>
+  <div class="grid">
+    <aside>
+      <form class="newc" id="newForm">
+        <h2>Yeni danışan ekle</h2>
+        <label for="nName">Ad soyad (ya da rumuz)</label><input id="nName" required maxlength="120">
+        <label for="nNote">Not (yalnızca sen görürsün)</label><input id="nNote" maxlength="500" placeholder="Örn. seans günü, başlangıç tarihi">
+        <p class="err" id="newErr"></p>
+        <button class="cta" type="submit">Danışan oluştur ve link al</button>
+        <div id="newLink"></div>
+      </form>
+      <input class="search" id="q" type="search" placeholder="Danışan ara" aria-label="Danışan ara">
+      <div class="clist" id="clist"><p class="empty">Yükleniyor…</p></div>
+    </aside>
+
+    <style>
+    .detail h2{font-family:Newsreader,Georgia,serif;font-weight:500;font-size:clamp(28px,4vw,40px)}
+    .dmeta{color:var(--muted);margin:6px 0 14px}
+    .summ{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+    .summ div{background:var(--panel);border-radius:12px;padding:12px 14px}
+    .summ b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+    .summ span{color:var(--muted);font-size:13px}
+    .ptitle{font-size:22px;margin:34px 0 8px;padding-top:12px;border-top:3px solid var(--p1)}
+    .stitle{font-size:15px;font-weight:700;margin:22px 0 8px;display:flex;justify-content:space-between;gap:10px;color:var(--muted)}
+    .qa{padding:12px 0;border-bottom:1px solid var(--line)}
+    .qa .qq{font-family:Newsreader,Georgia,serif;font-size:17px;font-weight:500;margin:0}
+    .qa .aa{white-space:pre-wrap;margin:6px 0 0;padding:10px 14px;background:var(--panel);border-radius:10px;font-family:Newsreader,Georgia,serif;font-size:17px}
+    .qa .aa.none{background:none;padding:2px 0;color:var(--muted);font-style:italic;font-family:Figtree,sans-serif;font-size:14px}
+    .qa time{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+    .tog{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px;margin:0}
+    .tog input{width:20px;height:20px;min-height:0}
+    .modal{position:fixed;inset:0;z-index:50;background:rgba(10,10,20,.4);display:grid;place-items:center;padding:20px}
+    .modal>div{background:var(--bg);border-radius:18px;padding:24px;width:min(440px,100%)}
+    @media print{.bar,aside,.dacts,.tog{display:none!important}.grid{display:block}.qa{break-inside:avoid}}
+    </style>
+    <section class="detail" id="detail"><p class="empty">Soldan bir danışan seç ya da yeni danışan ekle.</p></section>
+  </div>
+</section>
+<div class="modal hidden" id="modal"><div><h3 id="mTitle"></h3><p id="mText" style="color:var(--muted)"></p><div class="row-acts"><button class="ghost" id="mNo" type="button">Vazgeç</button><button class="cta" id="mYes" type="button">Onayla</button></div></div></div>
+
+<script src="content.js"></script>
+<script>
+{
+const C = window.BD_CONTENT, CFG = window.BD_CONFIG;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+const QMAP = {}, ORDER = [];
+C.parts.forEach(p => p.sections.forEach(s => { if(s.type === 'questions'){ s.items.forEach(q => { QMAP[q.id] = {q, s, p}; }); ORDER.push({p, s}); } }));
+const TOTAL = Object.keys(QMAP).length;
+const isEmpty = v => v == null || v === '' || (typeof v === 'object' && !Object.values(v).some(x => x !== '' && x != null));
+
+/* ---------- auth (Supabase GoTrue REST) ---------- */
+let session = null;
+try{ session = JSON.parse(store.get('bd-admin-session') || 'null'); }catch(e){}
+async function auth(grant, body){
+  const r = await fetch(CFG.url + '/auth/v1/token?grant_type=' + grant, {method:'POST', headers:{apikey:CFG.key,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(d.error_description || d.msg || d.message || 'Giriş başarısız');
+  session = {access:d.access_token, refresh:d.refresh_token, exp:Date.now() + (d.expires_in - 60) * 1000, email:d.user && d.user.email};
+  store.set('bd-admin-session', JSON.stringify(session));
+}
+async function api(path, opt = {}){
+  if(!session) throw new Error('auth');
+  if(Date.now() > session.exp){ try{ await auth('refresh_token', {refresh_token:session.refresh}); }catch(e){ logout(); throw e; } }
+  const r = await fetch(CFG.url + '/rest/v1/' + path, {...opt, headers:{apikey:CFG.key, Authorization:'Bearer ' + session.access, 'Content-Type':'application/json', ...(opt.headers || {})}});
+  const t = await r.text(); let d = null; try{ d = t ? JSON.parse(t) : null; }catch(e){}
+  if(r.status === 401){ logout(); throw new Error('auth'); }
+  if(!r.ok) throw new Error((d && d.message) || 'HTTP ' + r.status);
+  return d;
+}
+function logout(){ session = null; store.del('bd-admin-session'); $('#vMain').classList.add('hidden'); $('#vLogin').classList.remove('hidden'); }
+$('#logout').addEventListener('click', logout);
+
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#loginErr').textContent = '';
+  try{ await auth('password', {email:$('#em').value.trim(), password:$('#pw').value}); await enter(); }
+  catch(err){ $('#loginErr').textContent = /Invalid login/i.test(err.message) ? 'E-posta ya da şifre hatalı.' : err.message; }
+});
+
+async function enter(){
+  const ok = await api('rpc/is_admin', {method:'POST', body:'{}'});
+  if(!ok){ $('#loginErr').textContent = 'Bu hesaba panel yetkisi verilmemiş.'; logout(); return; }
+  $('#vLogin').classList.add('hidden'); $('#vMain').classList.remove('hidden');
+  $('#who').textContent = session.email || '';
+  loadClients();
+}
+
+/* ---------- client list ---------- */
+let clients = [], selected = null;
+const linkFor = c => new URL('./#k=' + c.token, location.href).href;
+const fmtDate = d => d ? new Date(d).toLocaleString('tr-TR', {day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'}) : '—';
+async function loadClients(){
+  try{ clients = await api('client_overview?select=*&order=created_at.desc'); }
+  catch(e){ $('#clist').innerHTML = '<p class="empty">Liste yüklenemedi.</p>'; return; }
+  drawList();
+}
+function drawList(){
+  const f = $('#q').value.trim().toLocaleLowerCase('tr');
+  const rows = clients.filter(c => !f || c.name.toLocaleLowerCase('tr').includes(f) || (c.note || '').toLocaleLowerCase('tr').includes(f));
+  $('#clist').innerHTML = rows.length ? rows.map(c => {
+    const pct = Math.round(100 * c.answered / TOTAL);
+    return '<button class="ci" type="button" data-id="' + esc(c.id) + '"' + (selected === c.id ? ' aria-current="true"' : '') + '><b>' + esc(c.name) + '</b>' +
+      '<div class="meter"><i style="width:' + pct + '%"></i></div><small>' + c.answered + ' / ' + TOTAL + ' soru · ' + (c.consent_at ? 'son giriş ' + fmtDate(c.last_activity) : 'henüz başlamadı') + '</small></button>';
+  }).join('') : '<p class="empty">' + (clients.length ? 'Eşleşen danışan yok.' : 'Henüz danışan yok. Yukarıdan ilk danışanını ekle.') + '</p>';
+}
+$('#q').addEventListener('input', drawList);
+$('#clist').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if(b) openClient(b.dataset.id); });
+
+function linkActions(c){
+  const url = linkFor(c);
+  const wa = 'https://wa.me/?text=' + encodeURIComponent('Merhaba ' + c.name + ', Benlik Defteri çalışmana bu kişisel bağlantıdan ulaşabilirsin (lütfen kimseyle paylaşma): ' + url);
+  return '<div class="linkbox" data-url>' + esc(url) + '</div><div class="row-acts"><button class="ghost" type="button" data-copy="' + esc(url) + '">Linki kopyala</button><a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp ile gönder</a></div>';
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if(!b) return;
+  try{ await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Kopyalandı ✓'; }
+  catch(err){ const box = b.closest('div').previousElementSibling; const r = document.createRange(); r.selectNodeContents(box); getSelection().removeAllRanges(); getSelection().addRange(r); b.textContent = 'Seçildi, kopyala (Ctrl+C)'; }
+  setTimeout(() => b.textContent = 'Linki kopyala', 2500);
+});
+
+$('#newForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#newErr').textContent = '';
+  const btn = e.submitter; btn.disabled = true;
+  try{
+    const [c] = await api('clients', {method:'POST', headers:{Prefer:'return=representation'}, body:JSON.stringify({name:$('#nName').value.trim(), note:$('#nNote').value.trim() || null})});
+    $('#newLink').innerHTML = '<p style="margin:14px 0 0;font-weight:600">' + esc(c.name) + ' için kişisel link:</p>' + linkActions(c);
+    $('#nName').value = ''; $('#nNote').value = '';
+    await loadClients();
+  }catch(err){ $('#newErr').textContent = 'Danışan eklenemedi: ' + err.message; }
+  btn.disabled = false;
+});
+
+/* ---------- detail ---------- */
+let showEmpty = false, curAnswers = {};
+async function openClient(id){
+  selected = id; drawList();
+  const c = clients.find(x => x.id === id); if(!c) return;
+  $('#detail').innerHTML = '<p class="empty">Yanıtlar yükleniyor…</p>';
+  try{ const rows = await api('answers?select=qid,value,updated_at&client_id=eq.' + encodeURIComponent(id)); curAnswers = Object.fromEntries(rows.map(r => [r.qid, r])); }
+  catch(e){ $('#detail').innerHTML = '<p class="empty">Yanıtlar yüklenemedi.</p>'; return; }
+  drawDetail(c);
+  if(innerWidth < 860) $('#detail').scrollIntoView({behavior:'smooth'});
+}
+function fmtVal(q, v){
+  if(q.scale) return (v.score ? 'Puan: ' + v.score + '/10' : '') + (v.text ? (v.score ? '\n' : '') + v.text : '');
+  if(q.multi) return q.multi.filter(m => v[m]).map(m => m + ': ' + v[m]).join('\n');
+  return v;
+}
+function drawDetail(c){
+  const n = Object.values(curAnswers).filter(r => !isEmpty(r.value)).length;
+  const last = Object.values(curAnswers).map(r => r.updated_at).sort().pop();
+  let h = '<h2>' + esc(c.name) + '</h2><p class="dmeta">' + (c.note ? esc(c.note) + ' · ' : '') + 'Oluşturuldu: ' + fmtDate(c.created_at) + (c.consent_at ? ' · Onay: ' + fmtDate(c.consent_at) : ' · Onay henüz verilmedi') + '</p>';
+  h += '<div class="summ"><div><b>' + n + '</b><span>yanıtlanan soru</span></div><div><b>%' + Math.round(100 * n / TOTAL) + '</b><span>tamamlanma</span></div><div><b style="font-size:16px">' + fmtDate(last) + '</b><span>son yazma</span></div></div>';
+  h += '<div class="dacts">' + linkActions(c) + '<div class="row-acts"><button class="ghost" type="button" data-act="print">Yazdır / PDF</button><button class="ghost" type="button" data-act="relink">Linki yenile</button><button class="ghost danger" type="button" data-act="delete">Danışanı sil</button></div></div>';
+  h += '<p class="tog" style="margin-top:18px"><label class="tog"><input type="checkbox" id="showEmpty"' + (showEmpty ? ' checked' : '') + '> Boş soruları da göster</label></p>';
+  C.parts.forEach(p => {
+    const col = p.id === 'gecmis' ? 'p1' : p.id === 'mevcut' ? 'p2' : 'p3';
+    let ph = '';
+    p.sections.forEach(s => {
+      if(s.type !== 'questions') return;
+      const done = s.items.filter(q => curAnswers[q.id] && !isEmpty(curAnswers[q.id].value));
+      const list = showEmpty ? s.items : done;
+      if(!list.length) return;
+      ph += '<div class="stitle"><span>' + esc(s.title) + '</span><span>' + done.length + '/' + s.items.length + '</span></div>' + list.map(q => {
+        const r = curAnswers[q.id];
+        return '<div class="qa"><p class="qq">' + esc(q.q) + '</p>' + (r && !isEmpty(r.value) ? '<p class="aa">' + esc(fmtVal(q, r.value)) + '</p><time>' + fmtDate(r.updated_at) + '</time>' : '<p class="aa none">Henüz yanıtlanmadı</p>') + '</div>';
+      }).join('');
+    });
+    h += '<h3 class="ptitle" style="border-color:var(--' + col + ')">' + esc(p.title) + '</h3>' + (ph || '<p class="aa none" style="color:var(--muted)">Bu bölümde henüz yanıt yok.</p>');
+  });
+  $('#detail').innerHTML = h;
+  $('#showEmpty').addEventListener('change', e => { showEmpty = e.target.checked; drawDetail(c); });
+  $('#detail').querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act, c)));
+}
+function ask(title, text, yes){
+  $('#mTitle').textContent = title; $('#mText').textContent = text; $('#modal').classList.remove('hidden');
+  const done = ok => { $('#modal').classList.add('hidden'); $('#mYes').onclick = $('#mNo').onclick = null; if(ok) yes(); };
+  $('#mYes').onclick = () => done(true); $('#mNo').onclick = () => done(false); $('#mNo').focus();
+}
+async function act(a, c){
+  if(a === 'print') return window.print();
+  if(a === 'relink') return ask('Link yenilensin mi?', 'Eski link çalışmayı bırakır; danışana yeni linki göndermen gerekir. Yanıtlar silinmez.', async () => {
+    const tok = Array.from(crypto.getRandomValues(new Uint8Array(18)), x => x.toString(16).padStart(2, '0')).join('');
+    await api('clients?id=eq.' + c.id, {method:'PATCH', body:JSON.stringify({token:tok})});
+    await loadClients(); openClient(c.id);
+  });
+  if(a === 'delete') return ask(c.name + ' silinsin mi?', 'Danışan ve tüm yanıtları kalıcı olarak silinir. Bu işlem geri alınamaz.', async () => {
+    await api('clients?id=eq.' + c.id, {method:'DELETE'});
+    selected = null; $('#detail').innerHTML = '<p class="empty">Danışan silindi.</p>'; loadClients();
+  });
+}
+
+if(session) enter().catch(() => logout());
+}
+</script>
+</body>
+</html>
