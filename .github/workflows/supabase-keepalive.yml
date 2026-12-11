@@ -11,10 +11,21 @@ jobs:
     steps:
       - name: Veritabanına küçük bir istek at
         run: |
+          # Var olmayan bir danışan linkiyle client_open çağrılır.
+          # Veritabanı clients tablosuna bakar ve "invalid_link" döner; hiçbir veri değişmez.
+          ok=0
           for i in 1 2 3; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" \
-              "https://vibpmfvzugfncbezsivo.supabase.co/rest/v1/clients?select=id&limit=1" \
-              -H "apikey: sb_publishable_W9oxRp9bAVM0FCrBSmbdhg_t1YoPR1s")
-            echo "Deneme $i: HTTP $code"
+            body=$(curl -s -X POST \
+              "https://vibpmfvzugfncbezsivo.supabase.co/rest/v1/rpc/client_open" \
+              -H "apikey: sb_publishable_W9oxRp9bAVM0FCrBSmbdhg_t1YoPR1s" \
+              -H "Authorization: Bearer sb_publishable_W9oxRp9bAVM0FCrBSmbdhg_t1YoPR1s" \
+              -H "Content-Type: application/json" \
+              -d '{"p_token":"000000000000000000000000000000000000"}')
+            echo "Deneme $i: $body"
+            case "$body" in *invalid_link*) ok=$((ok+1));; esac
             sleep 20
           done
+          if [ "$ok" -eq 0 ]; then
+            echo "Veritabanına ulaşılamadı. Proje duraklatılmış olabilir."
+            exit 1
+          fi
