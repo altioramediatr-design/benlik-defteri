@@ -155,11 +155,22 @@ textarea.short{min-height:52px}
 .scale{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .scale button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
 .scale button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-.chips{margin-top:12px}
-.chips summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--acc)}
-.chips div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chips button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px}
-.chips button:hover{border-color:var(--acc)}
+.lbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lbtn{display:inline-flex;align-items:center;gap:8px;border:1.5px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:color-mix(in srgb,var(--acc) 7%,var(--bg));color:var(--acc);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;min-height:40px}
+.lbtn[aria-expanded=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.lbtn svg{width:16px;height:16px}
+.lpanel{margin-top:10px;border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--panel)}
+.lpanel .lhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.lpanel .lhead b{font-size:15px}
+.lpanel .lhead small{color:var(--muted);font-size:13px;flex:1}
+.lpanel input{width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;margin:6px 0 4px}
+.lpanel input:focus{border-color:var(--acc);outline:none}
+.lgrp{font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 6px}
+.lchips{display:flex;flex-wrap:wrap;gap:6px;max-height:300px;overflow:auto;padding:2px}
+.lchips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;font-size:14px;text-align:left;line-height:1.3}
+.lchips button:hover{border-color:var(--acc)}
+.lchips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.lpanel .none{color:var(--muted);font-size:14px}
 .ilham{margin-top:14px}
 .ilham summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;gap:8px;align-items:center;list-style:none;min-height:36px}
 .ilham summary::-webkit-details-marker{display:none}
@@ -257,9 +268,26 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const ICON = {
   film: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/></svg>',
   kitap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
   spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>'
 };
 const LISTNAMES = {duygular:'Duygular listesi', degerler:'Değerler listesi', inanc:'İnanç kalıpları listesi', icses:'İç ses listesi', roller:'Roller listesi'};
+const LISTHELP = {duygular:'Sana uyan duygulara dokun; yanıtına eklenir.', degerler:'Senin için önemli olan değerlere dokun; yanıtına eklenir.', inanc:'Sende yankı uyandıran cümlelere dokun; yanıtına eklenir.'};
+const norm = t => t.toLocaleLowerCase('tr').replace(/[.…]/g, '').trim();
+const LINE_LISTS = {inanc:true};
+function splitParts(text, line){ return line ? text.split('\n') : text.split(/[,;\n]/); }
+function hasItem(text, item, line){ const n = norm(item); return splitParts(text, line).some(x => norm(x) === n); }
+function toggleItem(text, item, line){
+  const n = norm(item);
+  if(hasItem(text, item, line)){
+    if(line) return text.split('\n').filter(x => norm(x) !== n).join('\n').trim();
+    return text.split('\n').map(l => l.split(',').filter(x => norm(x) !== n).map(x => x.trim()).join(', ')).filter((l, i, a) => l || i < a.length - 1).join('\n').trim();
+  }
+  if(!text.trim()) return item;
+  return text.replace(/\s*$/, '') + (line ? '\n' : ', ') + item;
+}
+// multi-field labels that map to a list (e.g. "Değerlerim" → değerler)
+const labelList = lab => /değer/i.test(lab) ? 'degerler' : /inanç/i.test(lab) ? 'inanc' : /(duygu|his)/i.test(lab) ? 'duygular' : null;
 
 const token = (location.hash.match(/k=([0-9a-f]{36})/) || [])[1] || new URLSearchParams(location.search).get('k');
 const app = $('#app');
@@ -365,14 +393,14 @@ function qField(q){
       Array.from({length:10}, (_, k) => '<button type="button" data-score="' + (k+1) + '" aria-pressed="' + (sc === k+1) + '">' + (k+1) + '</button>').join('') + '</div>';
     h += '<textarea data-k="text" aria-label="Açıklama" placeholder="Bu puanı vermendeki etkenler…">' + esc(v && v.text) + '</textarea>';
   } else if(q.multi){
-    h += q.multi.map((m, k) => '<label class="mlab" for="' + q.id + '-' + k + '">' + esc(m) + '</label><textarea id="' + q.id + '-' + k + '" data-k="' + esc(m) + '">' + esc(v && v[m]) + '</textarea>').join('');
+    h += q.multi.map((m, k) => { const ll = labelList(m), has = ll && (C.lists || {})[ll] && !(q.lists || []).includes(ll);
+      return '<label class="mlab" for="' + q.id + '-' + k + '">' + esc(m) + '</label><textarea id="' + q.id + '-' + k + '" data-k="' + esc(m) + '">' + esc(v && v[m]) + '</textarea>' +
+        (has ? '<div class="lbar"><button class="lbtn" type="button" data-list="' + ll + '" data-field="' + k + '" aria-expanded="false">' + ICON.list + esc(LISTNAMES[ll]) + '</button></div><div data-lpanel></div>' : ''); }).join('');
   } else {
     h += '<textarea' + (q.short ? ' class="short"' : '') + ' aria-label="Yanıtın" placeholder="Buraya yaz…">' + esc(typeof v === 'string' ? v : '') + '</textarea>';
   }
-  (q.lists || []).forEach(l => {
-    const items = (C.lists || {})[l];
-    if(items && items.length) h += '<details class="chips"><summary>' + esc(LISTNAMES[l]) + '’ne göz at</summary><div>' + items.map(w => '<button type="button" data-chip="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div></details>';
-  });
+  const avail = (q.lists || []).filter(l => (C.lists || {})[l]);
+  if(avail.length) h += '<div class="lbar">' + avail.map(l => '<button class="lbtn" type="button" data-list="' + l + '" aria-expanded="false">' + ICON.list + esc(LISTNAMES[l]) + '</button>').join('') + '</div><div data-lpanel></div>';
   if(q.recs && q.recs.length){
     const nf = q.recs.filter(r => r.type === 'film').length, nk = q.recs.length - nf;
     const lbl = [nf ? nf + ' film' : '', nk ? nk + ' kitap' : ''].filter(Boolean).join(', ');
@@ -412,12 +440,41 @@ function renderSection(st){
   };
   qs.forEach(q => {
     const el = box.querySelector('[data-q="' + q.id + '"]');
-    el.addEventListener('input', e => { if(e.target.tagName === 'TEXTAREA'){ grow(e.target); queue(q.id, readQ(q, el)); refresh(); } });
+    let lastTa = el.querySelector('textarea'), panelTa = null;
+    el.addEventListener('focusin', e => { if(e.target.tagName === 'TEXTAREA') lastTa = e.target; });
+    const syncChips = () => { const pn = el.querySelector('.lpanel'); if(pn && panelTa) pn.querySelectorAll('[data-item]').forEach(b => b.setAttribute('aria-pressed', hasItem(panelTa.value, b.dataset.item, LINE_LISTS[pn.dataset.list]))); };
+    el.addEventListener('input', e => {
+      if(e.target.tagName === 'TEXTAREA'){ grow(e.target); queue(q.id, readQ(q, el)); refresh(); if(e.target === panelTa) syncChips(); }
+      if(e.target.matches('[data-lsearch]')){
+        const f = norm(e.target.value), pn = e.target.closest('.lpanel'); let n = 0;
+        pn.querySelectorAll('[data-item]').forEach(b => { const ok = !f || norm(b.dataset.item).includes(f); b.hidden = !ok; if(ok) n++; });
+        pn.querySelectorAll('[data-grp]').forEach(g => g.hidden = ![...g.nextElementSibling.children].some(b => !b.hidden));
+        pn.querySelector('.none').hidden = n > 0;
+      }
+    });
     el.addEventListener('click', e => {
       const sb = e.target.closest('[data-score]');
       if(sb){ el.querySelectorAll('[data-score]').forEach(b => b.setAttribute('aria-pressed', b === sb && b.getAttribute('aria-pressed') !== 'true')); queue(q.id, readQ(q, el)); refresh(); }
-      const ch = e.target.closest('[data-chip]');
-      if(ch){ const t = el.querySelector('textarea'); t.value = (t.value.trim() ? t.value.replace(/\s*$/, ', ') : '') + ch.dataset.chip; grow(t); queue(q.id, readQ(q, el)); refresh(); t.focus(); }
+      const lb = e.target.closest('.lbtn');
+      if(lb){
+        const open = lb.getAttribute('aria-expanded') === 'true';
+        el.querySelectorAll('.lbtn').forEach(b => b.setAttribute('aria-expanded', 'false'));
+        el.querySelectorAll('[data-lpanel]').forEach(c => c.innerHTML = '');
+        if(open){ panelTa = null; return; }
+        lb.setAttribute('aria-expanded', 'true');
+        const fi = lb.dataset.field;
+        panelTa = fi != null ? el.querySelectorAll('textarea')[Number(fi)] : (lastTa || el.querySelector('textarea'));
+        const groups = C.lists[lb.dataset.list], total = groups.reduce((a, g) => a + g.items.length, 0);
+        const holder = lb.closest('.lbar').nextElementSibling;
+        holder.innerHTML = '<div class="lpanel" data-list="' + lb.dataset.list + '"><div class="lhead"><b>' + esc(LISTNAMES[lb.dataset.list]) + '</b><small>' + esc(LISTHELP[lb.dataset.list] || '') + ' Tekrar dokunursan çıkarılır.</small></div>' +
+          (total > 20 ? '<input type="search" data-lsearch placeholder="Listede ara (' + total + ' seçenek)" aria-label="Listede ara">' : '') +
+          groups.map(g => (g.group ? '<div class="lgrp" data-grp>' + esc(g.group) + '</div>' : '<div data-grp></div>') + '<div class="lchips">' + g.items.map(w => '<button type="button" data-item="' + esc(w) + '" aria-pressed="false">' + esc(w) + '</button>').join('') + '</div>').join('') +
+          '<p class="none" hidden>Bu aramaya uyan seçenek yok; kendi kelimeni de yazabilirsin.</p></div>';
+        syncChips();
+        return;
+      }
+      const it = e.target.closest('[data-item]');
+      if(it && panelTa){ panelTa.value = toggleItem(panelTa.value, it.dataset.item, LINE_LISTS[it.closest('.lpanel').dataset.list]); grow(panelTa); queue(q.id, readQ(q, el)); refresh(); syncChips(); }
     });
   });
   pagerWire(v);
